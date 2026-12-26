@@ -1,32 +1,143 @@
+<p align="center">
+  <a href="https://flashapx.dev"><img src="assets/flashapx.png" alt="FlashApx: run Salesforce Apex tests on your machine" width="720"></a>
+</p>
+
+<p align="center">
+  <a href="https://flashapx.dev"><b>Website</b></a> ·
+  <a href="https://flashapx.dev/docs"><b>Documentation</b></a> ·
+  <a href="https://flashapx.dev/register"><b>Join the free beta</b></a> ·
+  <a href="https://github.com/5ub0/flashapx/issues/new/choose"><b>Report a bug</b></a>
+</p>
+
 # FlashApx
 
 **Run your Salesforce Apex tests on your own machine, without deploying to an org.**
 
-FlashApx runs the tests from the files in your Salesforce DX project. What no file states, such as record type
-Ids, a user's permissions or your org's settings, it reads from your sandbox and keeps on your machine. When it
-can't reproduce something faithfully, it reports the test as `Blocked` with the reason instead of guessing.
+FlashApx is a command-line tool that runs the tests from the files in your Salesforce DX project, including changes
+no org has seen yet. What no file states, such as record type Ids, a user's permissions or your org's settings, it
+reads from your sandbox and keeps on your machine.
+
+**Use it to:**
+
+- get test results while you write code, without a deployment or an org queue in between
+- let an AI coding agent test its own Apex after every change
+- find failing tests and coverage gaps before you deploy
+
+> **Free beta:** every feature on one machine, free until 30 March 2027. No card needed.
+> [Join here](https://flashapx.dev/register); you get access right after you register.
+
+## What a run looks like
+
+An example with made-up classes:
 
 ```text
-flash-apx init --target-org my-sandbox    # read the sandbox's setup
-flash-apx run --all                       # run every test class
-flash-apx run AccountServiceTest          # or just one
+PS> flash-apx run --all
+Running 5 classes across 8 workers...
+[1/5] AccountServiceTest      Passed (4/4)         0m 01s
+[2/5] LeadRoutingTest         Passed (6/6)         0m 01s
+[3/5] InvoiceServiceTest      Failed (2/3)         0m 01s
+  - InvoiceServiceTest.roundsTaxPerLine on line 41: AssertException: Expected: 19.99, Actual: 20.00
+[4/5] OpportunityTriggerTest  Passed (9/9)         0m 02s
+[5/5] QuoteCalculatorTest     Passed (5/5)         0m 01s
+
+Total successful methods:          26/27
+Total failed methods:              1
+Code coverage:                     91.4% (approx.)
 ```
 
-**[Join the free beta](https://flashapx.dev/register)**: every feature on one machine, free until 30 March 2027.
-No card needed. Windows 10/11 for now; macOS and Linux follow.
+## How it works
 
-- [How it works](https://flashapx.dev/how-it-works): what comes from your project and what from your sandbox
-- [Documentation](https://flashapx.dev/docs)
-- [Instructions for AI coding agents](https://flashapx.dev/docs/agents)
+```mermaid
+flowchart TD
+    P["<b>Your project</b><br/>Apex, triggers, objects, fields, rules, flows<br/><i>your files win</i>"] --> F
+    S["<b>Your sandbox</b><br/>Ids, permissions, roles, org settings, package fields<br/><i>fills the gaps</i>"] --> F
+    F["<b>FlashApx, on your machine</b><br/>empty in-memory database, no network calls from tests"] --> R["Outcomes, failure messages, line coverage"]
+```
 
-## Report a problem or ask a question
+FlashApx treats your files as if you had just deployed them. Add a field, a validation rule or a flow, write the test
+and run it: none of it has to exist in the sandbox. [More about what comes from where](https://flashapx.dev/how-it-works).
 
-[Open an issue](https://github.com/5ub0/flashapx/issues/new/choose). The most useful report is a test whose
-result differs from Salesforce.
+## What it supports
 
-**Issues are public.** Leave out your license key, your install command (it contains the key), names of customers,
-and any code you can't share. A small made-up example that shows the same problem is ideal.
+| | |
+|---|---|
+| **Data** | SOQL, SOSL and DML, record types, formula fields |
+| **Automation** | triggers, validation rules, record-triggered and autolaunched flows |
+| **Security** | sharing, `System.runAs`, profiles, permission sets and permission set groups |
+| **Async Apex** | `@future`, Queueable, Batch and Schedulable, `Test.startTest` and `Test.stopTest` |
+| **Mocks** | `HttpCalloutMock`, `StubProvider` |
+| **Limits** | governor limits |
+| **Results** | Salesforce's failure messages with line numbers, line-by-line code coverage |
+
+### Can I trust the result?
+
+A wrong pass is worse than no answer. When a test needs something FlashApx can't reproduce faithfully, it is reported
+as `Blocked`, with the reason, instead of a guess.
+
+We run the same tests in Salesforce and in FlashApx and compare them: more than 5,500 give the same outcome (December
+2026). They are the tests of the open-source projects fflib-apex-mocks, fflib-apex-common, force-di and at4dx, and our
+own tests of how Salesforce behaves.
+
+### Limits
+
+- The code and flows of installed packages don't run, because Salesforce hides them. Tests that depend on them need mocks.
+- CPU time is not measured, because your machine's speed says nothing about Salesforce's.
+- Code coverage is an estimate.
+- Salesforce stays the final check before production.
+
+## Install
+
+You need Windows 10 or 11 (64-bit; macOS and Linux follow), the
+[Salesforce CLI](https://developer.salesforce.com/tools/salesforcecli) signed in to a sandbox or Developer Edition org,
+and a Salesforce DX project with its metadata retrieved.
+
+1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/), then open a new terminal.
+2. [Join the free beta](https://flashapx.dev/register) and sign in.
+3. Copy the install command from your account page. It contains your license key, so keep it private.
+
+## Quick start
+
+```powershell
+cd C:\path\to\your\project
+flash-apx doctor                          # check the setup
+flash-apx init --target-org my-sandbox    # read the sandbox's setup; the first time takes a few minutes
+flash-apx run --all                       # run every test class
+flash-apx run AccountServiceTest          # or one class
+flash-apx run AccountServiceTest.testInsert
+flash-apx report --below                  # classes and triggers under 75% coverage
+```
+
+Exit codes: `0` all passed, `1` some tests failed, `2` errors or blocked tests, `3` the run could not start,
+`4` no valid license. Every command is in the [documentation](https://flashapx.dev/docs).
+
+**With an AI coding agent:** give it the [ready-made instructions](https://flashapx.dev/docs/agents), so that it runs
+the tests itself and reads the results correctly.
+
+## Your code stays on your machine
+
+- Tests run locally. Your code, metadata and results are never sent to us.
+- Once a day the license check sends the license key, a one-way hash of the machine id, the FlashApx version and the
+  operating system.
+- FlashApx reads setup from your sandbox through your own Salesforce CLI. It never reads business records such as
+  accounts or contacts, never writes to the org, and refuses production orgs.
+
+[Everything that is stored and sent](https://flashapx.dev/docs#privacy)
+
+## Report a bug
+
+1. Look for your message under [Troubleshooting](https://flashapx.dev/docs#troubleshooting).
+2. [Open an issue](https://github.com/5ub0/flashapx/issues/new/choose) and pick the form that fits:
+   - **A result differs from Salesforce.** The most useful report of all.
+   - **FlashApx doesn't work.** Installing, activating, `init` or `run` stops with an error.
+   - **Idea or question.**
+3. Add the command, its output and your version (`flash-apx --version`).
+
+**Issues are public.** Leave out your license key, your install command (it contains the key), names of customers, and
+any code you can't share. A small made-up example that shows the same problem is ideal.
 
 ## About this repository
 
-This is where you reach us. FlashApx itself is proprietary, so its source code isn't here.
+This is where you learn about FlashApx and reach us. The tool itself is proprietary, so its source code isn't here.
+
+FlashApx is an independent product and is not affiliated with Salesforce. Salesforce and Apex are trademarks of
+Salesforce, Inc.
