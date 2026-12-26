@@ -1,0 +1,35 @@
+name: FlashApx doesn't work
+description: Installing, activating, init or run stops with an error or crashes.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This issue is public.** Leave out your license key and your install command, which contains the key.
+  - type: input
+    id: command
+    attributes:
+      label: The command you ran
+      placeholder: flash-apx init --target-org my-sandbox
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Its output
+      description: Read it through first and remove anything confidential.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of flash-apx doctor
+      render: text
+  - type: textarea
+    id: bundle
+    attributes:
+      label: Diagnostic bundle (optional)
+      description: >-
+        `flash-apx doctor --bundle flashapx-diagnostics.zip` writes the setup checks and the update log, without
+        license keys, your user name, Apex source or org data. Open it and check it before you attach it here.

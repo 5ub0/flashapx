@@ -1,0 +1,44 @@
+name: A result differs from Salesforce
+description: A test passes in one and fails in the other, or the failure message is different.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This issue is public.** Leave out your license key, customer names and any code you can't share.
+        A small made-up example that shows the same difference is ideal.
+  - type: textarea
+    id: example
+    attributes:
+      label: Apex that shows the difference
+      description: As small as possible. Say which objects, fields, rules or flows it needs.
+      render: java
+    validations:
+      required: true
+  - type: textarea
+    id: salesforce
+    attributes:
+      label: Result in Salesforce
+      description: "From `sf apex run test -n <Class> --synchronous`."
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: flashapx
+    attributes:
+      label: Result in FlashApx
+      description: "From `flash-apx run <Class> --run-mode sync`."
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: FlashApx version
+      description: "From `flash-apx --version`."
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else

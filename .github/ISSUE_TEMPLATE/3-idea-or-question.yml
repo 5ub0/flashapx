@@ -1,0 +1,11 @@
+name: Idea or question
+description: Something you miss, or something the documentation doesn't answer.
+labels: [question]
+body:
+  - type: textarea
+    id: text
+    attributes:
+      label: Your idea or question
+      description: This issue is public. Leave out anything confidential.
+    validations:
+      required: true
