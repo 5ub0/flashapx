@@ -23,7 +23,7 @@ reads from your sandbox and keeps on your machine.
 - let an AI coding agent test its own Apex after every change
 - find failing tests and coverage gaps before you deploy
 
-> **Free beta:** every feature on one machine, free until 30 March 2027. No card needed.
+> **Free beta:** every feature on one machine, free until 30 January 2027. No card needed.
 > [Join here](https://flashapx.dev/register); you get access right after you register.
 
 ## What a run looks like
