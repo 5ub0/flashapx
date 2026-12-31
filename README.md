@@ -87,9 +87,13 @@ own tests of how Salesforce behaves.
 
 ## Install
 
-You need Windows 10 or 11 (64-bit; macOS and Linux follow), the
-[Salesforce CLI](https://developer.salesforce.com/tools/salesforcecli) signed in to a sandbox or Developer Edition org,
-and a Salesforce DX project with its metadata retrieved.
+FlashApx runs on Windows and on Mac. You need:
+
+- Windows 10 or 11 (64-bit), or a Mac with an Apple M processor and macOS 11 or later. Build agents can also run 64-bit
+  Linux.
+- The [Salesforce CLI](https://developer.salesforce.com/tools/salesforcecli), signed in to a sandbox or Developer Edition
+  org.
+- A Salesforce DX project with its metadata retrieved.
 
 1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/), then open a new terminal.
 2. [Join the free beta](https://flashapx.dev/register) and sign in.
