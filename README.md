@@ -29,6 +29,9 @@ reads from your sandbox and keeps on your machine.
 > **Free on your own Windows PC or Mac,** also at work: every feature, without an account or a license key.
 > [Pipelines](#in-your-pipeline) and Linux machines need a CI key.
 
+**Here for the GitHub action?** Go to [In your pipeline](https://github.com/5ub0/flashapx#in-your-pipeline): one secret and a few
+lines, and every pull request runs your Apex tests.
+
 ## What a run looks like
 
 An example with made-up classes:
@@ -171,7 +174,7 @@ jobs:
 ```
 
 This runs what is in the repository. To use the setup of a sandbox too, or to split a long run over several machines, see
-[all options of the action](github-action.md).
+[all options of the action](https://github.com/5ub0/flashapx/blob/main/github-action.md).
 
 ## Your code stays on your machine
 

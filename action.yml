@@ -1,9 +1,9 @@
-name: FlashApx
-description: Runs a Salesforce project's Apex tests on the runner, without deploying to an org, and shows the results and the code coverage.
+name: FlashApx Apex tests
+description: Runs Salesforce Apex tests on the runner, without deploying to an org, and shows the results and the code coverage.
 author: FlashApx
 branding:
-  icon: check-circle
-  color: blue
+  icon: zap
+  color: orange
 
 inputs:
   ci-key:
