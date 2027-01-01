@@ -22,6 +22,7 @@ reads from your sandbox and keeps on your machine.
 
 - get test results while you write code, without a deployment or an org queue in between
 - let an AI coding agent test its own Apex after every change
+- step through a test with breakpoints in VS Code
 - find failing tests and coverage gaps before you deploy
 - run all tests in your CI pipeline, for example on every pull request
 
@@ -126,6 +127,17 @@ Exit codes: `0` all passed, `1` some tests failed, `2` errors or blocked tests, 
 
 **With an AI coding agent:** give it the [ready-made instructions](https://flashapx.dev/docs/agents), so that it runs
 the tests itself and reads the results correctly.
+
+## Debug with breakpoints
+
+With the [VS Code extension](https://marketplace.visualstudio.com/items?itemName=flashapx.flash-apx) you debug a test while it
+runs on your machine, without a debug log:
+
+1. Click beside a line number to set a breakpoint, in a class, a trigger or a test.
+2. Press F5, or click the bug beside the test in the FlashApx window.
+3. Look at the variables, step through the code, and try Apex or SOQL in the debug console.
+
+It also stops by itself at uncaught exceptions and failed assertions. [How to debug](https://flashapx.dev/docs/vscode)
 
 ## In your pipeline
 
