@@ -5,7 +5,8 @@
 <p align="center">
   <a href="https://flashapx.dev"><b>Website</b></a> ·
   <a href="https://flashapx.dev/docs"><b>Documentation</b></a> ·
-  <a href="https://flashapx.dev/register"><b>Join the free beta</b></a> ·
+  <a href="https://marketplace.visualstudio.com/items?itemName=flashapx.flash-apx"><b>VS Code extension</b></a> ·
+  <a href="#in-your-pipeline"><b>CI</b></a> ·
   <a href="https://github.com/5ub0/flashapx/issues/new/choose"><b>Report a bug</b></a>
 </p>
 
@@ -22,9 +23,10 @@ reads from your sandbox and keeps on your machine.
 - get test results while you write code, without a deployment or an org queue in between
 - let an AI coding agent test its own Apex after every change
 - find failing tests and coverage gaps before you deploy
+- run all tests in your CI pipeline, for example on every pull request
 
-> **Free beta:** every feature on one machine, free until 30 January 2027. No card needed.
-> [Join here](https://flashapx.dev/register); you get access right after you register.
+> **Free on your own machine,** also at work: every feature, without an account or a license key.
+> Only [pipelines](#in-your-pipeline) need a key.
 
 ## What a run looks like
 
@@ -95,9 +97,17 @@ FlashApx runs on Windows and on Mac. You need:
   org.
 - A Salesforce DX project with its metadata retrieved.
 
+**In VS Code:** get the [FlashApx extension](https://marketplace.visualstudio.com/items?itemName=flashapx.flash-apx) and
+choose **Install FlashApx**. It does the rest.
+
+**In a terminal:**
+
 1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/), then open a new terminal.
-2. [Join the free beta](https://flashapx.dev/register) and sign in.
-3. Copy the install command from your account page. It contains your license key, so keep it private.
+2. Install FlashApx:
+
+   ```powershell
+   uv tool install flash-apx --python 3.14 --index flashapx=https://flashapx.dev/simple
+   ```
 
 ## Quick start
 
@@ -112,16 +122,29 @@ flash-apx report --below                  # classes and triggers under 75% cover
 ```
 
 Exit codes: `0` all passed, `1` some tests failed, `2` errors or blocked tests, `3` the run could not start,
-`4` no valid license. Every command is in the [documentation](https://flashapx.dev/docs).
+`4` a pipeline job without a valid CI key. Every command is in the [documentation](https://flashapx.dev/docs).
 
 **With an AI coding agent:** give it the [ready-made instructions](https://flashapx.dev/docs/agents), so that it runs
 the tests itself and reads the results correctly.
 
+## In your pipeline
+
+FlashApx runs the same tests in GitHub Actions, GitLab CI, Azure Pipelines, Jenkins and other CI systems, and writes JUnit
+and Cobertura files for the results and the coverage:
+
+```text
+flash-apx run --all --ci --junit reports/junit.xml --cobertura reports/cobertura.xml
+```
+
+A pipeline needs a CI key. [Get one](https://flashapx.dev/register), then follow the
+[three steps for your pipeline](https://flashapx.dev/docs/ci). [What it costs](https://flashapx.dev/#pricing)
+
 ## Your code stays on your machine
 
 - Tests run locally. Your code, metadata and results are never sent to us.
-- Once a day the license check sends the license key, a one-way hash of the machine id, the FlashApx version and the
-  operating system.
+- There is no license check on your machine. FlashApx only asks flashapx.dev for a newer version, and you can turn that off.
+  flashapx.dev counts downloads by version, source and country, without storing your IP address.
+- A pipeline sends its CI key, a random id of the job, the FlashApx version and the operating system.
 - FlashApx reads setup from your sandbox through your own Salesforce CLI. It never reads business records such as
   accounts or contacts, never writes to the org, and refuses production orgs.
 
@@ -132,12 +155,11 @@ the tests itself and reads the results correctly.
 1. Look for your message under [Troubleshooting](https://flashapx.dev/docs#troubleshooting).
 2. [Open an issue](https://github.com/5ub0/flashapx/issues/new/choose) and pick the form that fits:
    - **A result differs from Salesforce.** The most useful report of all.
-   - **FlashApx doesn't work.** Installing, activating, `init` or `run` stops with an error.
+   - **FlashApx doesn't work.** Installing, `init` or `run` stops with an error.
    - **Idea or question.**
 3. Add the command, its output and your version (`flash-apx --version`).
 
-**Issues are public.** Leave out your license key, your install command (it contains the key), names of customers, and
-any code you can't share. A small made-up example that shows the same problem is ideal.
+**Issues are public.** Leave out your CI key, names of customers, and any code you can't share. A small made-up example that shows the same problem is ideal.
 
 ## About this repository
 
