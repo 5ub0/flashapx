@@ -40,8 +40,8 @@ The job reads its settings from `.flash-apx/flash-apx.json` in the repository, w
 - **To save time and API requests,** pack the setup on your computer (`flash-apx run --all --refresh`, then `flash-apx pack`),
   commit the file and leave `sfdx-auth-url` out. **Only do this in a private repository**: the file holds your org's setup, and
   names in running text are not masked. Pack again after new setup in the org.
-- Reading the org takes minutes and about 2,000 to 3,000 of its daily API requests. It is much faster on `ubuntu-latest` than
-  on `windows-latest`.
+- Reading the org takes minutes and a few hundred of its daily API requests (2,000 to 3,000 up to version 0.6.1). It is much
+  faster on `ubuntu-latest` than on `windows-latest`.
 - The action installs the Salesforce CLI when the runner has none.
 - The code comes from the repository only. Apex that exists only in the org doesn't run.
 
