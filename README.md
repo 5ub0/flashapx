@@ -26,8 +26,8 @@ reads from your sandbox and keeps on your machine.
 - find failing tests and coverage gaps before you deploy
 - run all tests in your CI pipeline, for example on every pull request
 
-> **Free on your own machine,** also at work: every feature, without an account or a license key.
-> Only [pipelines](#in-your-pipeline) need a key.
+> **Free on your own Windows PC or Mac,** also at work: every feature, without an account or a license key.
+> [Pipelines](#in-your-pipeline) and Linux machines need a CI key.
 
 ## What a run looks like
 
@@ -92,8 +92,8 @@ own tests of how Salesforce behaves.
 
 FlashApx runs on Windows and on Mac. You need:
 
-- Windows 10 or 11 (64-bit), or a Mac with an Apple M processor and macOS 11 or later. Build agents can also run 64-bit
-  Linux.
+- Windows 10 or 11 (64-bit), or a Mac with an Apple M processor and macOS 11 or later. 64-bit Linux needs a
+  [CI key](https://flashapx.dev/docs/licensing#licensing), also on your own computer and in WSL.
 - The [Salesforce CLI](https://developer.salesforce.com/tools/salesforcecli), signed in to a sandbox or Developer Edition
   org.
 - A Salesforce DX project with its metadata retrieved.
@@ -123,7 +123,7 @@ flash-apx report --below                  # classes and triggers under 75% cover
 ```
 
 Exit codes: `0` all passed, `1` some tests failed, `2` errors or blocked tests, `3` the run could not start,
-`4` a pipeline job without a valid CI key. Every command is in the [documentation](https://flashapx.dev/docs).
+`4` a pipeline job or a Linux machine without a valid CI key. Every command is in the [documentation](https://flashapx.dev/docs).
 
 **With an AI coding agent:** give it the [ready-made instructions](https://flashapx.dev/docs/agents), so that it runs
 the tests itself and reads the results correctly.
@@ -156,7 +156,7 @@ A pipeline needs a CI key. [Get one](https://flashapx.dev/register), then follow
 - Tests run locally. Your code, metadata and results are never sent to us.
 - There is no license check on your machine. FlashApx only asks flashapx.dev for a newer version, and you can turn that off.
   flashapx.dev counts downloads by version, source and country, without storing your IP address.
-- A pipeline sends its CI key, a random id of the job, the FlashApx version and the operating system.
+- A pipeline or a Linux machine sends its CI key, a random id of the job, the FlashApx version and the operating system.
 - FlashApx reads setup from your sandbox through your own Salesforce CLI. It never reads business records such as
   accounts or contacts, never writes to the org, and refuses production orgs.
 
