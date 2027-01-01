@@ -120,6 +120,13 @@ runs:
         INPUT_SFDX_AUTH_URL: ${{ inputs.sfdx-auth-url }}
         STATE: ${{ steps.prepare.outputs.state }}
 
+    - name: Give the CI place back after a cancelled run
+      if: ${{ cancelled() && steps.prepare.outputs.state != '' }}
+      shell: bash
+      run: uv run --no-project --no-config --python 3.14 "$GITHUB_ACTION_PATH/flashapx.py" stop
+      env:
+        STATE: ${{ steps.prepare.outputs.state }}
+
     - name: Save the cache
       if: >-
         ${{ !cancelled() && steps.run.outputs.save-cache == 'true'

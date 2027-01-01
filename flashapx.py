@@ -1,4 +1,4 @@
-"""The steps of the FlashApx GitHub action: `prepare`, `install` and `run`.
+"""The steps of the FlashApx GitHub action: `prepare`, `install`, `run`, and `stop` after a cancelled run.
 
 It installs FlashApx with the customer's CI key, runs it and shows its reports on GitHub. Standard library only.
 """
@@ -12,6 +12,7 @@ import re
 import secrets
 import shlex
 import shutil
+import signal
 import subprocess
 import sys
 import tarfile
@@ -26,6 +27,8 @@ ANNOTATIONS = 10  # GitHub shows no more per step
 ROWS = 100
 COVERAGE_GOAL = 75
 RAN = (0, 1, 2)  # exit codes of a run that reached the tests
+STOP_SECONDS = 20  # how long a cancelled run may take to end
+RELEASE_SECONDS = 5  # how long giving back the CI place may take after that
 
 
 class Problem(Exception):
@@ -35,7 +38,7 @@ class Problem(Exception):
 def main(step):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace", line_buffering=True)
     try:
-        return {"prepare": prepare, "install": install, "run": run}[step]()
+        return {"prepare": prepare, "install": install, "run": run, "stop": stop}[step]()
     except Problem as problem:
         print(command("error", str(problem), title="FlashApx"))
         return 1
@@ -240,7 +243,7 @@ def run():
         temporary = Path(state["reports"]).with_name("tmp")
         temporary.mkdir(exist_ok=True)
         environment |= dict.fromkeys(("TMPDIR", "TEMP", "TMP"), str(temporary))
-    code, last = show([flash_apx(home), *arguments], environment)
+    code, last = show([flash_apx(home), *arguments], environment, running_file(state))
     results = read_results(junit) if code in RAN else None
     if results is None:
         reason = " ".join(last) or "The log says why."
@@ -262,7 +265,7 @@ def run():
     return code
 
 
-def show(arguments, environment):
+def show(arguments, environment, running):
     """Run FlashApx and pass its output on. Returns its exit code and the last lines it printed. Text of a test could
     look like a workflow command, so GitHub reads none until the run is over."""
     token, last = secrets.token_hex(16), []
@@ -272,13 +275,55 @@ def show(arguments, environment):
             arguments, env=environment, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
             text=True, encoding="utf-8", errors="replace",
         ) as process:
+            running.write_text(str(process.pid), encoding="utf-8")
             for line in process.stdout:
                 print(line, end="")
                 if line.strip():
                     last = [*last[-2:], line.strip()]
+        running.unlink(missing_ok=True)
     finally:
         print(f"\n::{token}::")
     return process.returncode, last
+
+
+# --- stop ---
+
+def running_file(state):
+    """Holds the process id of FlashApx while it runs."""
+    return Path(state["reports"]).with_name("running")
+
+
+def stop():
+    """After a cancelled run: end FlashApx, so that it gives its CI place back. GitHub ends only the shell of the
+    step. FlashApx runs on until the job is over, and is then killed together with its process that would give the
+    place back, so the next job would wait 5 minutes for the server to free it."""
+    try:
+        process = int(running_file(load_state()).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return 0  # it had not started, or had ended
+    print("Ending FlashApx, so that the next job gets this one's CI place.")
+    if os.name == "nt":
+        # Its process beside it notices the end, and gives the place back.
+        subprocess.run(
+            ["taskkill", "/F", "/PID", str(process), "/FI", "IMAGENAME eq flash-apx.exe"], capture_output=True, check=False
+        )
+        time.sleep(RELEASE_SECONDS)
+        return 0
+    for number, seconds in ((signal.SIGINT, STOP_SECONDS), (signal.SIGKILL, RELEASE_SECONDS)):
+        if not is_flash_apx(process):
+            return 0
+        os.kill(process, number)
+        end = time.monotonic() + seconds
+        while time.monotonic() < end and is_flash_apx(process):
+            time.sleep(0.2)
+    time.sleep(RELEASE_SECONDS)
+    return 0
+
+
+def is_flash_apx(process):
+    """Whether the process still runs, and its number was not given to another program."""
+    found = subprocess.run(["ps", "-p", str(process), "-o", "stat=,args="], capture_output=True, text=True, check=False)
+    return "flash-apx" in found.stdout and not found.stdout.startswith("Z")
 
 
 def read_results(path):
