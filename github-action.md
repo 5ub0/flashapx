@@ -73,8 +73,9 @@ jobs:
           merge-shards: "true"
 ```
 
-Each shard counts as one of the jobs that your license runs at the same time. The coverage of the whole project is in the
-results job. This needs the packed file.
+Each shard counts as one of the jobs that your license runs at the same time. A job that finds no free place waits up to
+10 minutes; a cancelled job gives its place back when it ends. The coverage of the whole project is in the results job. This
+needs the packed file.
 
 ## Inputs
 
