@@ -37,7 +37,7 @@ lines, and every pull request runs your Apex tests.
 An example with made-up classes:
 
 ```text
-PS> flash-apx run --all
+PS> flash-apx run
 Running 5 classes across 8 workers...
 [1/5] AccountServiceTest      Passed (4/4)         0m 01s
 [2/5] LeadRoutingTest         Passed (6/6)         0m 01s
@@ -110,7 +110,7 @@ choose **Install FlashApx**. It does the rest.
 2. Install FlashApx:
 
    ```powershell
-   uv tool install flash-apx --python 3.14 --index flashapx=https://flashapx.dev/simple
+   uv tool install flash-apx
    ```
 
 ## Quick start
@@ -119,7 +119,7 @@ choose **Install FlashApx**. It does the rest.
 cd C:\path\to\your\project
 flash-apx doctor                          # check the setup
 flash-apx init --target-org my-sandbox    # read the sandbox's setup; the first time takes a few minutes
-flash-apx run --all                       # run every test class
+flash-apx run                             # run every test class
 flash-apx run AccountServiceTest          # or one class
 flash-apx run AccountServiceTest.testInsert
 flash-apx report --below                  # classes and triggers under 75% coverage
@@ -144,11 +144,11 @@ It also stops by itself at uncaught exceptions and failed assertions. [How to de
 
 ## In your pipeline
 
-FlashApx runs the same tests in GitHub Actions, GitLab CI, Azure Pipelines, Jenkins and other CI systems, and writes JUnit
-and Cobertura files for the results and the coverage:
+FlashApx runs the same tests in GitHub Actions, GitLab CI, Azure Pipelines, Jenkins and other CI systems, and writes the
+results to `reports/junit.xml` and the coverage to `reports/cobertura.xml`:
 
 ```text
-flash-apx run --all --ci --junit reports/junit.xml --cobertura reports/cobertura.xml
+flash-apx run --ci
 ```
 
 A pipeline needs a CI key. [Get one](https://flashapx.dev/register), then follow the

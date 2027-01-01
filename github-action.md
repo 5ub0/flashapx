@@ -37,7 +37,7 @@ The job reads its settings from `.flash-apx/flash-apx.json` in the repository, w
   When the sign-in fails, the job fails too.
 - **Without it, the job runs only what is in the repository,** on a plain Salesforce org that comes with FlashApx. What exists
   only in your org, such as an installed package, is missing.
-- **To save time and API requests,** pack the setup on your computer (`flash-apx run --all --refresh`, then `flash-apx pack`),
+- **To save time and API requests,** pack the setup on your computer (`flash-apx run --refresh`, then `flash-apx pack`),
   commit the file and leave `sfdx-auth-url` out. **Only do this in a private repository**: the file holds your org's setup, and
   names in running text are not masked. Pack again after new setup in the org.
 - Reading the org takes minutes and a few hundred of its daily API requests (2,000 to 3,000 up to version 0.6.1). It is much
