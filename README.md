@@ -151,6 +151,28 @@ flash-apx run --all --ci --junit reports/junit.xml --cobertura reports/cobertura
 A pipeline needs a CI key. [Get one](https://flashapx.dev/register), then follow the
 [three steps for your pipeline](https://flashapx.dev/docs/ci). [What it costs](https://flashapx.dev/#pricing)
 
+**In GitHub Actions,** this repository's action does the work. It shows failed tests on the lines of the pull request, and the
+results and the coverage on the job's page. Save your CI key as the repository secret `FLASH_APX_CI_KEY`, then add
+`.github/workflows/apex-tests.yml`:
+
+```yaml
+name: Apex tests
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  apex-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: 5ub0/flashapx@v1
+        with:
+          ci-key: ${{ secrets.FLASH_APX_CI_KEY }}
+```
+
+This runs what is in the repository. To use the setup of a sandbox too, or to split a long run over several machines, see
+[all options of the action](github-action.md).
+
 ## Your code stays on your machine
 
 - Tests run locally. Your code, metadata and results are never sent to us.
@@ -175,7 +197,8 @@ A pipeline needs a CI key. [Get one](https://flashapx.dev/register), then follow
 
 ## About this repository
 
-This is where you learn about FlashApx and reach us. The tool itself is proprietary, so its source code isn't here.
+This is where you learn about FlashApx and reach us, and it holds the GitHub action. The tool itself is proprietary, so its
+source code isn't here.
 
 FlashApx is an independent product and is not affiliated with Salesforce. Salesforce and Apex are trademarks of
 Salesforce, Inc.
