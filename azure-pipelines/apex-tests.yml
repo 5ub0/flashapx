@@ -1,0 +1,126 @@
+# Steps that run the Apex tests of a Salesforce project on a Linux agent, without deploying to an org.
+# https://flashapx.dev/docs/ci
+parameters:
+  - name: project # folder with the sfdx-project.json
+    type: string
+    default: "."
+  - name: workspace # the file made by `flash-apx pack`, when it isn't flash-apx-workspace.zip beside the sfdx-project.json
+    type: string
+    default: ""
+  - name: tests # test classes, or Class.method, separated by spaces; empty runs all of them
+    type: string
+    default: ""
+  - name: arguments # more options for `flash-apx run`, separated by spaces
+    type: string
+    default: ""
+  - name: shard # a part of all test classes, for example 1/4; then apex-tests-results.yml puts the parts together
+    type: string
+    default: ""
+  - name: version # of FlashApx; empty installs the newest one
+    type: string
+    default: ""
+
+steps:
+  - bash: |
+      set -eu
+      case "$CI_KEY" in
+        ''|'$'*)
+          echo "##vso[task.logissue type=error]The variable FLASH_APX_CI_KEY is missing. Save the CI key of your FlashApx account page as a secret variable of this pipeline. Builds of forks get no secrets."
+          exit 4 ;;
+      esac
+      home="$AGENT_TEMPDIRECTORY/flash-apx"
+      mkdir -p "$home/reports"
+      if ! command -v uv > /dev/null; then
+        curl -LsSf https://astral.sh/uv/install.sh | env UV_INSTALL_DIR="$home/uv" UV_NO_MODIFY_PATH=1 sh
+        export PATH="$home/uv:$PATH"
+      fi
+      export UV_TOOL_DIR="$home/tools" UV_TOOL_BIN_DIR="$home/bin"
+      export PATH="$home/bin:$PATH"
+      uv tool install --no-config "flash-apx${VERSION:+==$VERSION}"
+      echo "##vso[task.setvariable variable=flashApxVersion]$(flash-apx --version | cut -d ' ' -f 2)"
+      case "$AUTH_URL" in
+        ''|'$'*) ;;
+        *)
+          if ! command -v sf > /dev/null; then
+            echo "Installing the Salesforce CLI, because FLASH_APX_SFDX_AUTH_URL is set."
+            mkdir -p "$home/cli"
+            curl -LsSf https://developer.salesforce.com/media/salesforce-cli/sf/channels/stable/sf-linux-x64.tar.xz | tar -xJ -C "$home/cli"
+          fi ;;
+      esac
+    displayName: Install FlashApx
+    env:
+      CI_KEY: $(FLASH_APX_CI_KEY)
+      AUTH_URL: $(FLASH_APX_SFDX_AUTH_URL)
+      VERSION: ${{ parameters.version }}
+
+  # Only files of FlashApx itself, which saves about a minute. Builds of forks may read this cache, so it holds nothing of
+  # the project, the org or the license.
+  - task: Cache@2
+    displayName: Restore the cache of FlashApx
+    inputs:
+      key: '"flash-apx" | "$(Agent.OS)" | "$(flashApxVersion)"'
+      path: $(Agent.TempDirectory)/flash-apx/cache/grammar
+
+  - bash: |
+      set -eu
+      home="$AGENT_TEMPDIRECTORY/flash-apx"
+      case "$FLASH_APX_SFDX_AUTH_URL" in '$'*) unset FLASH_APX_SFDX_AUTH_URL ;; esac
+      if [ -d "$home/cli" ]; then PATH="$home/cli/sf/bin:$PATH"; fi
+      export PATH FLASH_APX_CACHE="$home/cache"
+      part=""
+      if [ -n "$SHARD" ]; then part="-${SHARD%%/*}"; fi
+      set -f # no wildcards in the two lists below
+      set -- $TESTS --ci --project "$PROJECT" --junit "$home/reports/junit$part.xml" --cobertura "$home/reports/cobertura$part.xml" $ARGUMENTS
+      set +f
+      if [ -n "$WORKSPACE" ]; then set -- "$@" --workspace "$WORKSPACE"; fi
+      if [ -n "$SHARD" ]; then set -- "$@" --shard "$SHARD"; fi
+      echo $$ > "$home/running"
+      exec "$home/bin/flash-apx" run "$@"
+    displayName: Run the Apex tests
+    env:
+      FLASH_APX_CI_KEY: $(FLASH_APX_CI_KEY)
+      FLASH_APX_SFDX_AUTH_URL: $(FLASH_APX_SFDX_AUTH_URL)
+      PROJECT: ${{ parameters.project }}
+      WORKSPACE: ${{ parameters.workspace }}
+      TESTS: ${{ parameters.tests }}
+      ARGUMENTS: ${{ parameters.arguments }}
+      SHARD: ${{ parameters.shard }}
+
+  # The agent may end only the shell of a cancelled step, and kill FlashApx later together with the process that gives the
+  # CI place back. The next job would then wait 5 minutes for it.
+  - bash: |
+      running="$AGENT_TEMPDIRECTORY/flash-apx/running"
+      if [ -f "$running" ]; then
+        process=$(cat "$running")
+        for second in $(seq 20); do
+          ps -p "$process" -o args= | grep -q flash-apx || break
+          if [ "$second" = 1 ]; then kill -TERM "$process"; fi
+          sleep 1
+        done
+      fi
+    displayName: Give the CI place back after a cancelled run
+    condition: canceled()
+
+  - task: PublishTestResults@2
+    displayName: Show the test results
+    condition: succeededOrFailed()
+    inputs:
+      testResultsFormat: JUnit
+      testResultsFiles: junit*.xml
+      searchFolder: $(Agent.TempDirectory)/flash-apx/reports
+      testRunTitle: Apex tests ${{ parameters.shard }}
+
+  - ${{ if and(eq(parameters.shard, ''), eq(parameters.tests, '')) }}:
+      - task: PublishCodeCoverageResults@2
+        displayName: Show the code coverage
+        condition: succeededOrFailed()
+        inputs:
+          summaryFileLocation: $(Agent.TempDirectory)/flash-apx/reports/cobertura.xml
+
+  - ${{ if ne(parameters.shard, '') }}:
+      - task: PublishPipelineArtifact@1
+        displayName: Keep the report files for apex-tests-results.yml
+        condition: succeededOrFailed()
+        inputs:
+          targetPath: $(Agent.TempDirectory)/flash-apx/reports
+          artifactName: flash-apx-reports-$(System.JobAttempt)-$(System.JobPositionInPhase)

@@ -1,0 +1,43 @@
+// Runs the Apex tests of a Salesforce project, without deploying to an org. Copy it into the folder of your repository.
+// Needs the plugins Docker Pipeline, JUnit and Coverage. https://flashapx.dev/docs/ci
+pipeline {
+    agent {
+        docker {
+            // It must have uv and ps: without ps Jenkins can't end an aborted run.
+            image 'ghcr.io/astral-sh/uv:python3.14-trixie'
+            // Jenkins runs the container as its own user. The Salesforce CLI doesn't start for a user without a name.
+            args '-v /etc/passwd:/etc/passwd:ro'
+        }
+    }
+    options { timeout(time: 1, unit: 'HOURS') }
+    environment {
+        // Credentials of the kind "Secret text". Remove the second line to run only what is in the repository.
+        FLASH_APX_CI_KEY = credentials('flash-apx-ci-key')
+        FLASH_APX_SFDX_AUTH_URL = credentials('flash-apx-sfdx-auth-url')
+    }
+    stages {
+        stage('Apex tests') {
+            steps {
+                sh '''
+                    # Jenkins runs the container as its own user, who has no home folder there. This one stays in the
+                    # workspace, so the next build on the same agent starts faster.
+                    export HOME="$WORKSPACE/.flash-apx-ci"
+                    export UV_TOOL_BIN_DIR="$HOME/bin" FLASH_APX_CACHE="$HOME/cache"
+                    export PATH="$UV_TOOL_BIN_DIR:$HOME/sf/bin:$PATH"
+                    mkdir -p "$HOME"
+                    uv tool install --no-config --upgrade flash-apx
+                    if [ -n "${FLASH_APX_SFDX_AUTH_URL:-}" ] && ! command -v sf > /dev/null; then
+                        curl -LsSf https://developer.salesforce.com/media/salesforce-cli/sf/channels/stable/sf-linux-x64.tar.xz | tar -xJ -C "$HOME"
+                    fi
+                    flash-apx run --ci
+                '''
+            }
+        }
+    }
+    post {
+        always {
+            junit testResults: 'reports/junit.xml', allowEmptyResults: true
+            recordCoverage tools: [[parser: 'COBERTURA', pattern: 'reports/cobertura.xml']], name: 'Apex code coverage', enabledForFailure: true
+        }
+    }
+}

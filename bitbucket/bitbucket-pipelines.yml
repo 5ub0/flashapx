@@ -1,0 +1,63 @@
+# Runs the Apex tests of a Salesforce project for every push, without deploying to an org.
+# Copy this file into the folder of your repository, or the parts of it into your own bitbucket-pipelines.yml.
+# https://flashapx.dev/docs/ci
+image: ghcr.io/astral-sh/uv:python3.14-trixie-slim
+
+definitions:
+  caches:
+    # Only files of FlashApx itself, which saves about a minute. It holds nothing of the project, the org or the license.
+    flash-apx: ~/.cache/flash-apx/grammar
+
+pipelines:
+  default:
+    - step:
+        name: Apex tests
+        caches:
+          - flash-apx
+        script:
+          - test -n "$FLASH_APX_CI_KEY" || { echo "Save the CI key of your FlashApx account page as the repository variable FLASH_APX_CI_KEY."; exit 4; }
+          # A step has 4 GB of memory, enough for one worker. With `size: 2x` in this step, set both to 2.
+          - export FLASH_APX_JOBS=1 FLASH_APX_SLOTS=1
+          - uv tool install --no-config flash-apx
+          # With FLASH_APX_SFDX_AUTH_URL the job reads the setup of the org, and needs the Salesforce CLI for the sign-in.
+          - |
+            if [ -n "$FLASH_APX_SFDX_AUTH_URL" ]; then
+              apt-get update -qq && apt-get install -y -qq curl xz-utils libatomic1
+              mkdir -p ~/salesforce-cli
+              curl -LsSf https://developer.salesforce.com/media/salesforce-cli/sf/channels/stable/sf-linux-x64.tar.xz | tar -xJ -C ~/salesforce-cli
+              export PATH="$HOME/salesforce-cli/sf/bin:$PATH"
+            fi
+          # Bitbucket shows the tests it finds in a folder with the name test-results.
+          - flash-apx run --ci --junit test-results/junit.xml --cobertura reports/cobertura.xml
+        after-script:
+          # The report "Apex tests" on the commit and the pull request. Bitbucket signs the request itself.
+          - |
+            python - <<'END'
+            import json, os, urllib.request
+            from xml.etree import ElementTree
+            try:
+                tests = ElementTree.parse("test-results/junit.xml").getroot()
+                coverage = ElementTree.parse("reports/cobertura.xml").getroot()
+            except OSError:
+                raise SystemExit("No Apex test ran, so there is no report.")
+            failed = int(tests.get("failures")) + int(tests.get("errors"))
+            percent = round(100 * int(coverage.get("lines-covered")) / max(1, int(coverage.get("lines-valid"))), 1)
+            report = {
+                "title": "Apex tests", "reporter": "FlashApx", "report_type": "COVERAGE", "result": "FAILED" if failed else "PASSED",
+                "details": f"{failed} of {tests.get('tests')} Apex tests did not pass." if failed else f"All {tests.get('tests')} Apex tests passed.",
+                "data": [
+                    {"title": "Code coverage", "type": "PERCENTAGE", "value": percent},
+                    {"title": "Tests", "type": "NUMBER", "value": int(tests.get("tests"))},
+                    {"title": "Not passed", "type": "NUMBER", "value": failed},
+                ],
+            }
+            address = "http://api.bitbucket.org/2.0/repositories/{BITBUCKET_REPO_FULL_NAME}/commit/{BITBUCKET_COMMIT}/reports/flash-apx"
+            request = urllib.request.Request(
+                address.format(**os.environ), json.dumps(report).encode(), {"Content-Type": "application/json"}, method="PUT")
+            proxy = urllib.request.ProxyHandler({"http": "http://localhost:29418"})
+            urllib.request.build_opener(proxy).open(request, timeout=30).close()
+            print("The report is on the commit:", report["details"], f"Code coverage: {percent}%")
+            END
+        artifacts:
+          - test-results/**
+          - reports/**

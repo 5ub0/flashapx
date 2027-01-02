@@ -1,0 +1,38 @@
+# Steps that put the reports of all parts together after jobs with apex-tests.yml and its parameter `shard`: the code
+# coverage of the whole project, and a check that no test class is missing. https://flashapx.dev/docs/ci
+parameters:
+  - name: version # of FlashApx, the same as for apex-tests.yml; empty installs the newest one
+    type: string
+    default: ""
+
+steps:
+  - task: DownloadPipelineArtifact@2
+    displayName: Get the reports of the parts
+    inputs:
+      patterns: flash-apx-reports-*/*.xml
+      path: $(Agent.TempDirectory)/flash-apx/parts
+
+  - bash: |
+      set -eu
+      home="$AGENT_TEMPDIRECTORY/flash-apx"
+      mkdir -p "$home/all" "$home/reports"
+      if ! command -v uv > /dev/null; then
+        curl -LsSf https://astral.sh/uv/install.sh | env UV_INSTALL_DIR="$home/uv" UV_NO_MODIFY_PATH=1 sh
+        export PATH="$home/uv:$PATH"
+      fi
+      export UV_TOOL_DIR="$home/tools" UV_TOOL_BIN_DIR="$home/bin"
+      export PATH="$home/bin:$PATH"
+      uv tool install --no-config "flash-apx${VERSION:+==$VERSION}"
+      # A part that ran again after a failure replaces the files of its earlier attempt.
+      for attempt in "$home"/parts/*/; do cp "$attempt"*.xml "$home/all/"; done
+      flash-apx merge-reports "$home/all" --junit "$home/reports/junit.xml" --cobertura "$home/reports/cobertura.xml"
+    displayName: Put the reports together
+    env:
+      FLASH_APX_CI_KEY: $(FLASH_APX_CI_KEY)
+      VERSION: ${{ parameters.version }}
+
+  - task: PublishCodeCoverageResults@2
+    displayName: Show the code coverage
+    condition: succeededOrFailed()
+    inputs:
+      summaryFileLocation: $(Agent.TempDirectory)/flash-apx/reports/cobertura.xml
